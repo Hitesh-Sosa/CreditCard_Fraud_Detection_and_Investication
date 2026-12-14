@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS85 · Credit Card Fraud Detection Platform</title>
+<style>
+  :root{
+    --bg:#F4F7FA; --surface:#FFFFFF; --ink:#0F2A33; --ink-soft:#3A5057;
+    --muted:#6B7C84; --line:#E2E8EE; --line-soft:#EEF2F6;
+    --primary:#0F2A33; --accent:#1B6B7A; --accent-bright:#2BA8BE; --accent-soft:#E6F4F6;
+    --low:#16A34A; --low-soft:#DCFCE7; --med:#D97706; --med-soft:#FEF3C7;
+    --high:#DC2626; --high-soft:#FEE2E2; --info:#2563EB; --info-soft:#DBEAFE;
+    --shadow:0 1px 3px rgba(15,42,51,.06),0 1px 2px rgba(15,42,51,.04);
+    --shadow-lg:0 10px 30px rgba(15,42,51,.10);
+    --r:10px; --r-sm:7px;
+    --sidebar-w:248px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#c5d0d6;border-radius:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ───── App shell ───── */
+  .app{display:flex;min-height:100vh}
+  .sidebar{
+    width:var(--sidebar-w);background:var(--primary);color:#cfdbe0;
+    position:fixed;top:0;bottom:0;left:0;display:flex;flex-direction:column;
+    z-index:40;transition:transform .25s ease;
+  }
+  .sidebar-brand{padding:20px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .sidebar-brand .logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-bright),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
+  .sidebar-brand .b-txt{font-size:13.5px;font-weight:600;color:#fff;line-height:1.25}
+  .sidebar-brand .b-txt span{display:block;font-size:10.5px;font-weight:400;color:#8fa3ab;letter-spacing:.04em;margin-top:2px}
+  .nav-group{padding:10px 0;flex:1;overflow-y:auto}
+  .nav-label{padding:12px 18px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:#6b7f87;font-weight:600}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:9px 18px;font-size:13.5px;color:#b9c8cf;cursor:pointer;border-left:3px solid transparent;transition:background .15s,color .15s}
+  .nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+  .nav-item.active{background:rgba(43,168,190,.12);color:#fff;border-left-color:var(--accent-bright)}
+  .nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:.85}
+  .nav-item .badge{margin-left:auto;background:var(--high);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px}
+  .sidebar-foot{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#7d9098}
+  .sidebar-foot strong{color:#b9c8cf;display:block;font-size:12px;margin-bottom:2px}
+
+  .main{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-width:0}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--line);padding:0 24px;height:60px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:30}
+  .topbar .menu-btn{display:none;width:38px;height:38px;border-radius:8px;align-items:center;justify-content:center}
+  .topbar .menu-btn:hover{background:var(--line-soft)}
+  .topbar .page-title{font-size:16px;font-weight:600;color:var(--ink)}
+  .topbar .page-title small{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:1px}
+  .topbar .spacer{flex:1}
+  .search-box{position:relative;width:280px;max-width:40vw}
+  .search-box input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);font-size:13px}
+  .search-box input:focus{outline:none;border-color:var(--accent-bright);background:#fff}
+  .search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted)}
+  .topbar-user{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 5px;border-radius:var(--r-sm);cursor:pointer}
+  .topbar-user:hover{background:var(--line-soft)}
+  .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent-bright),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12.5px;flex-shrink:0}
+  .avatar.sm{width:26px;height:26px;font-size:11px}
+  .topbar-user .u-name{font-size:13px;font-weight:600;line-height:1.1}
+  .topbar-user .u-role{font-size:11px;color:var(--muted)}
+
+  .content{padding:24px;flex:1;max-width:1500px;width:100%}
+  .page{display:none;animation:fade .25s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ───── Components ───── */
+  .grid{display:grid;gap:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+  .card-h h3{font-size:14.5px;font-weight:600}
+  .card-h .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .stat .lbl{font-size:12px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+  .stat .val{font-size:28px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1}
+  .stat .delta{font-size:12px;margin-top:8px;display:flex;align-items:center;gap:4px}
+  .stat .delta.up{color:var(--low)} .stat .delta.down{color:var(--high)}
+  .stat .icn{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+  .stat .icn svg{width:19px;height:19px}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600;line-height:1.4}
+  .badge.low{background:var(--low-soft);color:var(--low)}
+  .badge.med{background:var(--med-soft);color:var(--med)}
+  .badge.high{background:var(--high-soft);color:var(--high)}
+  .badge.info{background:var(--info-soft);color:var(--info)}
+  .badge.neutral{background:var(--line-soft);color:var(--ink-soft)}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .dot.low{background:var(--low)} .dot.med{background:var(--med)} .dot.high{background:var(--high)}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:var(--r-sm);font-size:13px;font-weight:600;border:1px solid transparent;transition:all .15s;white-space:nowrap}
+  .btn svg{width:15px;height:15px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#15555f}
+  .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink-soft)}
+  .btn-ghost:hover{background:var(--line-soft)}
+  .btn-danger{background:var(--high-soft);color:var(--high)}
+  .btn-danger:hover{background:#fecaca}
+  .btn-sm{padding:5px 10px;font-size:12px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:11px 14px;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line);background:var(--line-soft);position:sticky;top:0}
+  tbody td{padding:11px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--accent-soft)}
+  tbody tr.clickable{cursor:pointer}
+  .table-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:560px;background:var(--surface)}
+  .table-wrap.no-scroll{max-height:none;overflow:visible}
+
+  .pill-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .filter-bar select,.filter-bar input{padding:7px 11px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:13px}
+  .filter-bar select:focus,.filter-bar input:focus{outline:none;border-color:var(--accent-bright)}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--muted)}
+  .empty svg{width:48px;height:48px;opacity:.4;margin-bottom:12px}
+
+  /* ───── Login ───── */
+  .login-wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--primary)}
+  .login-art{background:linear-gradient(135deg,#0F2A33 0%,#1B4D57 60%,#0a1f26 100%);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  .login-art::before{content:"";position:absolute;top:-60px;right:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(43,168,190,.25),transparent 70%)}
+  .login-art::after{content:"";position:absolute;bottom:-80px;left:-40px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(43,168,190,.15),transparent 70%)}
+  .login-art .la-brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+  .login-art .la-brand .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent-bright),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+  .login-art h1{font-size:clamp(26px,3.4vw,38px);font-weight:700;line-height:1.15;margin-bottom:14px;position:relative;z-index:1}
+  .login-art p{color:#9fb3bb;font-size:14.5px;max-width:420px;position:relative;z-index:1}
+  .login-art .la-feats{display:grid;gap:14px;position:relative;z-index:1}
+  .login-art .la-feat{display:flex;gap:12px;align-items:flex-start}
+  .login-art .la-feat .fi{width:34px;height:34px;border-radius:8px;background:rgba(43,168,190,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .login-art .la-feat .fi svg{width:17px;height:17px;color:var(--accent-bright)}
+  .login-art .la-feat strong{font-size:13.5px;display:block;margin-bottom:2px}
+  .login-art .la-feat span{font-size:12.5px;color:#8fa3ab}
+  .login-art .la-foot{font-size:11.5px;color:#6b7f87;position:relative;z-index:1}
+  .login-form{display:flex;align-items:center;justify-content:center;padding:40px 28px}
+  .login-card{width:100%;max-width:380px}
+  .login-card h2{font-size:24px;font-weight:700;margin-bottom:6px}
+  .login-card .lc-sub{color:var(--muted);font-size:13.5px;margin-bottom:28px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--ink-soft)}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:13.5px;background:#fff}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent-bright);box-shadow:0 0 0 3px var(--accent-soft)}
+  .field .hint{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .role-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .role-pick label{display:flex;flex-direction:column;gap:3px;padding:10px;border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;font-size:12.5px;font-weight:500;margin:0;transition:all .15s}
+  .role-pick input{display:none}
+  .role-pick input:checked+span{color:var(--accent)}
+  .role-pick label:has(input:checked){border-color:var(--accent-bright);background:var(--accent-soft)}
+  .role-pick label small{font-weight:400;color:var(--muted);font-size:11px}
+  .login-foot{text-align:center;margin-top:18px;font-size:12.5px;color:var(--muted)}
+  .demo-note{background:var(--accent-soft);border:1px solid var(--accent-bright);border-radius:var(--r-sm);padding:10px 12px;font-size:12px;color:var(--accent);margin-bottom:18px}
+
+  /* ───── Risk gauge / score ───── */
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .gauge{position:relative;width:180px;height:180px}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .g-cnt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge .g-val{font-size:34px;font-weight:700;line-height:1}
+  .gauge .g-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+
+  .feat-bar{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .feat-bar .fb-lbl{font-size:12.5px;width:140px;flex-shrink:0;color:var(--ink-soft)}
+  .feat-bar .fb-track{flex:1;height:8px;background:var(--line-soft);border-radius:4px;overflow:hidden}
+  .feat-bar .fb-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent-bright),var(--high))}
+  .feat-bar .fb-val{font-size:11.5px;color:var(--muted);width:42px;text-align:right;font-weight:600}
+
+  /* ───── Modal ───── */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,42,51,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:var(--r);width:100%;max-width:520px;max-height:90vh;overflow:auto;box-shadow:var(--shadow-lg)}
+  .modal-h{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .modal-h h3{font-size:16px;font-weight:600}
+  .modal-b{padding:22px}
+  .modal-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+
+  /* ───── Toast ───── */
+  .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:80;display:flex;flex-direction:column;gap:10px}
+  .toast{background:var(--primary);color:#fff;padding:13px 18px;border-radius:var(--r-sm);box-shadow:var(--shadow-lg);font-size:13px;display:flex;align-items:center;gap:10px;min-width:260px;animation:slideIn .25s ease;border-left:4px solid var(--accent-bright)}
+  .toast.success{border-left-color:var(--low)}
+  .toast.error{border-left-color:var(--high)}
+  @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+
+  /* ───── Mobile ───── */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35;display:none}
+  .scrim.show{display:block}
+  /* Charts/SVGs never force their parent wider */
+  svg{max-width:100%;height:auto;display:block}
+  .chart-box{width:100%}
+  .grid>*{min-width:0}
+  /* Force all inline-styled multi-column grids to single column on narrow screens */
+  @media(max-width:820px){
+    .grid[style*="grid-template-columns:1.7fr 1fr"],
+    .grid[style*="grid-template-columns:1fr 1.2fr"],
+    .grid[style*="grid-template-columns:1.2fr 1fr"],
+    .grid[style*="grid-template-columns:1fr 1.3fr"],
+    .grid[style*="grid-template-columns:1.3fr 1fr"],
+    .grid[style*="grid-template-columns:1.4fr 1fr"],
+    .grid[style*="grid-template-columns:1.5fr 1fr"],
+    .two-col{
+      grid-template-columns:1fr !important;
+    }
+    .card{overflow-x:auto}
+  }
+  @media(max-width:900px){
+    .sidebar{transform:translateX(-100%)}
+    .sidebar.open{transform:none}
+    .main{margin-left:0}
+    .topbar .menu-btn{display:flex}
+    .search-box{display:none}
+    .content{padding:16px}
+  }
+  @media(max-width:640px){
+    .topbar{padding:0 14px;gap:8px}
+    .topbar .page-title{font-size:14.5px}
+    .topbar .page-title small{display:none}
+    .login-wrap{grid-template-columns:1fr}
+    .login-art{display:none}
+    .card{padding:16px}
+    .stat .val{font-size:24px}
+    .hide-sm{display:none}
+    table{font-size:12.5px}
+    thead th,tbody td{padding:9px 10px}
+  }
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.two-col{grid-template-columns:1fr}}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-weight:600;text-align:right}
+  .progress{height:8px;background:var(--line-soft);border-radius:4px;overflow:hidden}
+  .progress>div{height:100%;border-radius:4px}
+  .conf-matrix{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;font-size:13px}
+  .conf-matrix .cm-h{background:var(--line-soft);padding:10px;text-align:center;font-weight:600;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .conf-matrix .cm-c{background:#fff;padding:14px;text-align:center}
+  .conf-matrix .cm-c .n{font-size:22px;font-weight:700}
+  .conf-matrix .cm-c .l{font-size:11px;color:var(--muted);margin-top:3px}
+  .conf-matrix .cm-c.tp{background:var(--low-soft)} .conf-matrix .cm-c.tp .n{color:var(--low)}
+  .conf-matrix .cm-c.fn{background:var(--high-soft)} .conf-matrix .cm-c.fn .n{color:var(--high)}
+  .conf-matrix .cm-c.fp{background:var(--med-soft)} .conf-matrix .cm-c.fp .n{color:var(--med)}
+  .timeline{position:relative;padding-left:22px}
+  .timeline::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .tl-item{position:relative;padding-bottom:16px}
+  .tl-item::before{content:"";position:absolute;left:-22px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--accent-bright);border:2px solid #fff;box-shadow:0 0 0 2px var(--accent-soft)}
+  .tl-item .tl-t{font-size:11.5px;color:var(--muted)}
+  .tl-item .tl-c{font-size:13px;margin-top:2px}
+  .switch{position:relative;display:inline-block;width:42px;height:24px}
+  .switch input{display:none}
+  .switch .sl{position:absolute;inset:0;background:var(--line);border-radius:12px;transition:.2s;cursor:pointer}
+  .switch .sl::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked+.sl{background:var(--accent)}
+  .switch input:checked+.sl::before{transform:translateX(18px)}
+  .upload-zone{border:2px dashed var(--line);border-radius:var(--r);padding:40px 20px;text-align:center;transition:all .2s;cursor:pointer;background:var(--line-soft)}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--accent-bright);background:var(--accent-soft)}
+  .upload-zone svg{width:42px;height:42px;color:var(--accent-bright);margin-bottom:10px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+  .seg button{padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--muted);background:#fff}
+  .seg button.active{background:var(--accent);color:#fff}
+  .chart-box{width:100%}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   PS85 — Credit Card Fraud Detection Platform · Static Prototype
+   Simulated ML engine + mock data + 14-page SPA
+   ════════════════════════════════════════════════════════════ */
+
+/* ─── Icons ─── */
+const I = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  tx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+  detect:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  risk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  case:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+  model:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  audit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>',
+  trendUp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>',
+  trendDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 18l-9.5-9.5-5 5L1 6"/><path d="M17 18h6v-6"/></svg>',
+  money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  loc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+};
+
+/* ─── Mock data generation ─── */
+const MERCHANTS = ['Amazon','Walmart','Netflix','Starbucks','Uber','Apple Store','Target','Tesco','Booking.com','Spotify','Shell','Nike','Best Buy','Costco','IKEA','Airbnb','Steam','Adobe','Zara','H&M','DoorDash','FedEx','Expedia','Decathlon','Lidl','Carrefour','AliExpress','eBay','Adobe CC','PlayStation'];
+const CATS = ['Grocery','Electronics','Entertainment','Travel','Food','Fashion','Fuel','Gaming','Software','Home','Health','Education'];
+const COUNTRIES = ['United States','United Kingdom','Germany','France','India','Singapore','Canada','Australia','Brazil','Japan','Nigeria','Russia','Mexico','UAE','Netherlands'];
+const CARD_TYPES = ['Visa','Mastercard','Amex'];
+const CHANNELS = ['Online','POS','Mobile App','ATM','Phone'];
+
+function rand(a,b){return Math.random()*(b-a)+a}
+function randInt(a,b){return Math.floor(rand(a,b+1))}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function pad(n,l){return String(n).padStart(l,'0')}
+function money(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+let SEQ = 1000;
+function makeTx(forced){
+  const t = forced||{};
+  const hour = t.hour ?? (Math.random()<0.3 ? randInt(0,6) : randInt(8,22));
+  const amount = t.amount ?? (Math.random()<0.25 ? rand(800,4500) : rand(8,250));
+  const country = t.country ?? pick(COUNTRIES);
+  const homeCountry = 'United States';
+  const foreign = country!==homeCountry;
+  const attempts = t.attempts ?? (Math.random()<0.15 ? randInt(3,8) : 1);
+  const newDevice = Math.random()<0.2;
+  const vpn = Math.random()<0.18;
+  const merchant = t.merchant ?? pick(MERCHANTS);
+  const cat = t.cat ?? pick(CATS);
+  const tx = {
+    id:'TXN'+(++SEQ),
+    date: t.date || new Date(Date.now()-randInt(0,30)*86400000-randInt(0,23)*3600000),
+    hour, amount, merchant, cat, country, foreign,
+    cardType: pick(CARD_TYPES), channel: pick(CHANNELS),
+    attempts, newDevice, vpn,
+    cardLast4: pad(randInt(0,9999),4),
+    distanceKm: foreign ? rand(800,9000) : rand(2,400),
+    v1:+rand(-3,3).toFixed(3), v2:+rand(-3,3).toFixed(3), v3:+rand(-3,3).toFixed(3),
+    v4:+rand(-3,3).toFixed(3), v5:+rand(-3,3).toFixed(3),
+  };
+  return tx;
+}
+
+/* craft a realistic mix: most genuine, ~12% fraud-looking */
+function genTransactions(){
+  const list=[];
+  for(let i=0;i<48;i++) list.push(makeTx());
+  // inject 8 clearly-suspicious
+  for(let i=0;i<8;i++){
+    list.push(makeTx({amount:rand(1500,4900),hour:randInt(1,5),country:pick(['Nigeria','Russia','Brazil']),attempts:randInt(4,9)}));
+  }
+  // inject 4 medium-risk
+  for(let i=0;i<4;i++){
+    list.push(makeTx({amount:rand(400,900),hour:randInt(0,6),attempts:randInt(2,3)}));
+  }
+  list.sort((a,b)=>b.date-a.date);
+  return list;
+}
+
+/* ─── Simulated ML fraud engine ─── */
+const MODEL = {name:'RandomForest', version:'1.2.0'};
+function scoreTx(tx){
+  let s=0.05; const feats=[];
+  if(tx.amount>2000){s+=0.30;feats.push({k:'High Amount',w:0.30})}
+  else if(tx.amount>800){s+=0.15;feats.push({k:'High Amount',w:0.15})}
+  else if(tx.amount<5){s+=0.04;feats.push({k:'Tiny Amount (carding)',w:0.04})}
+  if(tx.hour<6||tx.hour>23){s+=0.18;feats.push({k:'Odd-hour Activity',w:0.18})}
+  if(tx.foreign){s+=0.15;feats.push({k:'Foreign Transaction',w:0.15})}
+  if(tx.attempts>=4){s+=0.20;feats.push({k:'Multiple Quick Attempts',w:0.20})}
+  else if(tx.attempts>=2){s+=0.07;feats.push({k:'Multiple Quick Attempts',w:0.07})}
+  if(tx.newDevice){s+=0.06;feats.push({k:'New Device',w:0.06})}
+  if(tx.vpn){s+=0.08;feats.push({k:'VPN / Proxy',w:0.08})}
+  if(tx.channel==='Online'&&tx.amount>1000){s+=0.05;feats.push({k:'Online High-value',w:0.05})}
+  s=Math.min(s,0.98);
+  feats.sort((a,b)=>b.w-a.w);
+  let level='low'; let pred='genuine';
+  if(s>=0.75){level='high';pred='suspicious'}
+  else if(s>=0.40){level='medium';pred='review'}
+  return {
+    transaction_id:tx.id, prediction:pred, fraud_score:+s.toFixed(3),
+    risk_level:level, model_name:MODEL.name, model_version:MODEL.version,
+    top_features:feats.slice(0,5), timestamp:new Date().toISOString()
+  };
+}
+
+/* ─── State ─── */
+const STORE_KEY='ps85_state_v1';
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(STORE_KEY));
+    if(s&&s.transactions) return s;
+  }catch(e){}
+  const txs=genTransactions();
+  const predictions=txs.filter(t=>Math.random()<0.6).map(t=>({tx:t,...scoreTx(t)}));
+  const alerts=predictions.filter(p=>p.risk_level==='high').map((p,i)=>({
+    id:'ALT'+pad(100+i,4), txId:p.transaction_id, score:p.fraud_score, level:p.risk_level,
+    status: i%3===0?'acknowledged':'open', created:p.timestamp
+  }));
+  const cases=alerts.slice(0,5).map((a,i)=>({
+    id:'CASE'+pad(50+i,3), alertId:a.id, txId:a.txId, score:a.score,
+    status: i===0?'resolved':(i===1?'escalated':'open'),
+    assignee: ['Aisha Khan','Rohit Mehta','—','Aisha Khan','Rohit Mehta'][i]||'—',
+    opened:a.created, notes:[
+      i===0?{by:'Rohit Mehta',t:'Cardholder confirmed chargeback. Card blocked.'}:null,
+      i===1?{by:'Aisha Khan',t:'Pattern matches BIN-attack cluster. Escalating to L2.'}:null,
+    ].filter(Boolean)
+  }));
+  const users=[
+    {id:'U1',name:'Aisha Khan',email:'aisha@ps85.io',role:'admin',active:true,last:'Active now'},
+    {id:'U2',name:'Rohit Mehta',email:'rohit@ps85.io',role:'analyst',active:true,last:'2 min ago'},
+    {id:'U3',name:'Sara Lee',email:'sara@ps85.io',role:'analyst',active:true,last:'1 hour ago'},
+    {id:'U4',name:'Daniel Wu',email:'daniel@ps85.io',role:'viewer',active:false,last:'3 days ago'},
+  ];
+  const audit=[
+    {t:new Date(Date.now()-3e5),who:'Aisha Khan',act:'Logged in',ip:'10.0.0.12'},
+    {t:new Date(Date.now()-9e5),who:'Rohit Mehta',act:'Ran fraud prediction on TXN1042',ip:'10.0.0.18'},
+    {t:new Date(Date.now()-18e5),who:'Rohit Mehta',act:'Resolved investigation CASE050',ip:'10.0.0.18'},
+    {t:new Date(Date.now()-36e5),who:'Sara Lee',act:'Uploaded transactions.csv (24 rows)',ip:'10.0.0.24'},
+    {t:new Date(Date.now()-72e5),who:'Aisha Khan',act:'Created user Daniel Wu',ip:'10.0.0.12'},
+    {t:new Date(Date.now()-9e6),who:'system',act:'Model RandomForest v1.2.0 deployed',ip:'—'},
+    {t:new Date(Date.now()-1.3e7),who:'Sara Lee',act:'Escalated CASE051',ip:'10.0.0.24'},
+  ];
+  return {txs, predictions, alerts, cases, users, audit, currentUser:null, settings:{
+    notifEmail:true, notifPush:false, autoFlag:true, threshold:0.75, darkMode:false, pageSize:10,
+  }};
+}
+let S=loadState();
+function save(){localStorage.setItem(STORE_KEY,JSON.stringify(S))}
+
+/* ─── Utilities ─── */
+function fmtDate(d){return new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+function fmtDay(d){return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toast(msg,type='info'){
+  const w=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className='toast '+(type==='success'?'success':type==='error'?'error':'');
+  el.innerHTML=(type==='success'?I.check:type==='error'?I.x:I.alert)+'<span>'+esc(msg)+'</span>';
+  w.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(100%)';setTimeout(()=>el.remove(),300)},3200);
+}
+function initials(name){return name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()}
+function riskBadge(level){return '<span class="badge '+level+'"><span class="dot '+level+'"></span>'+level.charAt(0).toUpperCase()+level.slice(1)+' risk</span>'}
+function statusBadge(s){
+  const map={open:'high',acknowledged:'med',resolved:'low',escalated:'high',review:'med',suspicious:'high',genuine:'low'};
+  return '<span class="badge '+(map[s]||'neutral')+'">'+s.charAt(0).toUpperCase()+s.slice(1)+'</span>';
+}
+
+/* ─── Charts (inline SVG) ─── */
+function lineChart(points,w=520,h=180,color='#2BA8BE'){
+  const max=Math.max(...points.map(p=>p.v)),min=0;
+  const padL=34,padB=22,padT=10,padR=10;
+  const iw=w-padL-padR, ih=h-padT-padB;
+  const x=iw/(points.length-1);
+  const y=v=>padT+ih-(v-min)/(max-min||1)*ih;
+  const path=points.map((p,i)=>(i?'L':'M')+(padL+i*x)+' '+y(p.v)).join(' ');
+  const area=path+` L${padL+(points.length-1)*x} ${padT+ih} L${padL} ${padT+ih} Z`;
+  let grid='';for(let g=0;g<=4;g++){const yy=padT+ih*g/4;grid+=`<line x1="${padL}" y1="${yy}" x2="${w-padR}" y2="${yy}" stroke="#EEF2F6"/>${max>0?`<text x="${padL-6}" y="${yy+3}" text-anchor="end" font-size="9" fill="#9AA6B2">${Math.round(max*(4-g)/4)}</text>`:''}`}
+  let labs=points.map((p,i)=>i%Math.ceil(points.length/6)===0?`<text x="${padL+i*x}" y="${h-6}" text-anchor="middle" font-size="9" fill="#9AA6B2">${p.l}</text>`:'').join('');
+  let dots=points.map((p,i)=>`<circle cx="${padL+i*x}" cy="${y(p.v)}" r="3" fill="#fff" stroke="${color}" stroke-width="2"/>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart-box" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".25"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${grid}${labs}<path d="${area}" fill="url(#lg)"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>${dots}</svg>`;
+}
+function donutChart(segs,w=180,h=180){
+  const total=segs.reduce((a,b)=>a+b.v,0)||1;
+  const r=70, cx=w/2, cy=h/2, inner=44;
+  let angle=-Math.PI/2, paths='';
+  const colors={low:'#16A34A',med:'#D97706',high:'#DC2626',info:'#2563EB',accent:'#2BA8BE'};
+  for(const s of segs){
+    const frac=s.v/total;
+    const a2=angle+frac*Math.PI*2;
+    const x1=cx+r*Math.cos(angle), y1=cy+r*Math.sin(angle);
+    const x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+    const xi1=cx+inner*Math.cos(angle), yi1=cy+inner*Math.sin(angle);
+    const xi2=cx+inner*Math.cos(a2), yi2=cy+inner*Math.sin(a2);
+    const large=frac>0.5?1:0;
+    paths+=`<path d="M${x1} ${y1} A${r} ${r} 0 ${large} 1 ${x2} ${y2} L${xi2} ${yi2} A${inner} ${inner} 0 ${large} 0 ${xi1} ${yi1} Z" fill="${colors[s.c]||s.c}"/>`;
+    angle=a2;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart-box"><text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="24" font-weight="700" fill="#0F2A33">${total}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="10" fill="#9AA6B2">TOTAL</text>${paths}</svg>`;
+}
+function barChart(bars,w=520,h=200,color='#1B6B7A'){
+  const max=Math.max(...bars.map(b=>b.v))||1;
+  const padL=34,padB=40,padT=10,padR=10;
+  const iw=w-padL-padR, ih=h-padT-padB;
+  const bw=iw/bars.length*0.6, gap=iw/bars.length*0.4;
+  let grid='';for(let g=0;g<=4;g++){const yy=padT+ih*g/4;grid+=`<line x1="${padL}" y1="${yy}" x2="${w-padR}" y2="${yy}" stroke="#EEF2F6"/><text x="${padL-6}" y="${yy+3}" text-anchor="end" font-size="9" fill="#9AA6B2">${Math.round(max*(4-g)/4)}</text>`}
+  const rects=bars.map((b,i)=>{
+    const bh=b.v/max*ih, x=padL+i*(bw+gap)+gap/2, y=padT+ih-bh;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${b.c||color}"/><text x="${x+bw/2}" y="${y-4}" text-anchor="middle" font-size="9" fill="#0F2A33" font-weight="600">${b.v}</text><text x="${x+bw/2}" y="${h-padB+14}" text-anchor="middle" font-size="9" fill="#9AA6B2">${b.l}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart-box">${grid}${rects}</svg>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   PAGE RENDERERS
+   ════════════════════════════════════════════════════════════ */
+
+/* ─── Login ─── */
+function pgLogin(){
+  return `<div class="login-wrap">
+    <div class="login-art">
+      <div class="la-brand">
+        <div class="logo">PS</div>
+        <div><div style="font-weight:700;font-size:16px">PS85 Sentinel</div><div style="font-size:11px;color:#8fa3ab">Credit Card Fraud Detection</div></div>
+      </div>
+      <div>
+        <h1>Detect fraud before<br>the chargeback.</h1>
+        <p>An end-to-end fraud intelligence platform combining classical machine learning with real-time investigation workflows.</p>
+        <div class="la-feats" style="margin-top:32px">
+          <div class="la-feat"><div class="fi">${I.detect}</div><div><strong>Real-time scoring</strong><span>RandomForest model, sub-50ms predictions</span></div></div>
+          <div class="la-feat"><div class="fi">${I.alert}</div><div><strong>Alert &amp; case management</strong><span>From flag to resolution in one workspace</span></div></div>
+          <div class="la-feat"><div class="fi">${I.shield}</div><div><strong>Explainable risk</strong><span>Top contributing features for every score</span></div></div>
+        </div>
+      </div>
+      <div class="la-foot">© PS85 Team · Classical ML + Full-Stack · v1.0 prototype</div>
+    </div>
+    <div class="login-form">
+      <div class="login-card">
+        <h2>Welcome back</h2>
+        <div class="lc-sub">Sign in to the fraud detection console</div>
+        <div class="demo-note">Demo: any email + password works. Pick a role to explore.</div>
+        <form id="loginForm">
+          <div class="field"><label>Email</label><input type="email" id="lemail" value="aisha@ps85.io" required></div>
+          <div class="field"><label>Password</label><input type="password" id="lpass" value="demo1234" required></div>
+          <div class="field"><label>Sign in as</label>
+            <div class="role-pick">
+              <label><input type="radio" name="role" value="admin" checked><span>Admin<small>Full access</small></span></label>
+              <label><input type="radio" name="role" value="analyst"><span>Analyst<small>Cases &amp; alerts</small></span></label>
+              <label><input type="radio" name="role" value="viewer"><span>Viewer<small>Read-only</small></span></label>
+              <label><input type="radio" name="role" value="analyst"><span>Analyst<small>Investigations</small></span></label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;margin-top:6px">Sign in</button>
+        </form>
+        <div class="login-foot">No account? <a href="#" onclick="go('login');return false">Request access from your admin</a></div>
+      </div>
+    </div>
+  </div>`;
+}
+function bindLogin(){
+  document.getElementById('loginForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const role=document.querySelector('input[name=role]:checked').value;
+    const email=document.getElementById('lemail').value;
+    const name=email.split('@')[0].split(/[._]/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+    S.currentUser={name: name||'Aisha Khan', email, role};
+    save();
+    toast('Signed in as '+role,'success');
+    go('dashboard');
+  });
+}
+
+/* ─── Dashboard ─── */
+function pgDashboard(){
+  const txs=S.txs;
+  const preds=S.predictions;
+  const flagged=preds.filter(p=>p.risk_level==='high').length;
+  const totalAmount=txs.reduce((a,t)=>a+t.amount,0);
+  const blocked=preds.filter(p=>p.risk_level==='high').length;
+  const openCases=S.cases.filter(c=>c.status==='open'||c.status==='escalated').length;
+  // fraud over last 14 days
+  const days=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()-i*86400000);const cnt=preds.filter(p=>p.risk_level==='high'&&new Date(p.timestamp).toDateString()===d.toDateString()).length+(i%3===2?randInt(1,4):randInt(0,2));days.push({l:d.toLocaleDateString('en-US',{month:'numeric',day:'numeric'}),v:cnt})}
+  // risk distribution
+  const low=preds.filter(p=>p.risk_level==='low').length;
+  const med=preds.filter(p=>p.risk_level==='medium').length;
+  const high=preds.filter(p=>p.risk_level==='high').length;
+  // top categories
+  const catMap={};txs.forEach(t=>catMap[t.cat]=(catMap[t.cat]||0)+1);
+  const topCats=Object.entries(catMap).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([l,v])=>({l,v,c:'#1B6B7A'}));
+  // recent alerts
+  const recentAlerts=S.alerts.slice(-4).reverse();
+  return `
+  <div class="stat-grid">
+    <div class="stat"><div class="icn" style="background:var(--accent-soft);color:var(--accent)">${I.tx}</div><div class="lbl">Transactions (30d)</div><div class="val">${txs.length}</div><div class="delta up">${I.trendUp} +12.4% vs prev</div></div>
+    <div class="stat"><div class="icn" style="background:var(--high-soft);color:var(--high)">${I.alert}</div><div class="lbl">Fraud flagged</div><div class="val">${flagged}</div><div class="delta down">${I.trendUp} ${((flagged/txs.length)*100).toFixed(1)}% of volume</div></div>
+    <div class="stat"><div class="icn" style="background:var(--med-soft);color:var(--med)">${I.case}</div><div class="lbl">Open cases</div><div class="val">${openCases}</div><div class="delta up">${I.trendDown} -2 since yesterday</div></div>
+    <div class="stat"><div class="icn" style="background:var(--low-soft);color:var(--low)">${I.money}</div><div class="lbl">Amount screened</div><div class="val">${money(totalAmount)}</div><div class="delta up">${I.trendUp} +8.1% vs prev</div></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1.7fr 1fr;margin-top:18px">
+    <div class="card">
+      <div class="card-h"><div><h3>Fraud alerts — last 14 days</h3><div class="sub">High-risk transactions flagged per day</div></div>
+      <div class="seg"><button class="active">14d</button><button>30d</button><button>90d</button></div></div>
+      ${lineChart(days)}
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>Risk distribution</h3><div class="sub">Across ${preds.length} scored transactions</div></div></div>
+      <div style="display:flex;justify-content:center;margin:6px 0">${donutChart([{v:low,c:'low'},{v:med,c:'med'},{v:high,c:'high'}])}</div>
+      <div class="legend" style="justify-content:center">
+        <span><i style="background:var(--low)"></i>Low ${low}</span>
+        <span><i style="background:var(--med)"></i>Medium ${med}</span>
+        <span><i style="background:var(--high)"></i>High ${high}</span>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1.2fr;margin-top:18px">
+    <div class="card"><div class="card-h"><div><h3>Top merchant categories</h3><div class="sub">By transaction count</div></div></div>${barChart(topCats)}</div>
+    <div class="card">
+      <div class="card-h"><div><h3>Recent alerts</h3><div class="sub">Latest high-risk flags</div></div><button class="btn btn-ghost btn-sm" onclick="go('alerts')">View all</button></div>
+      <div class="table-wrap no-scroll">
+        <table><thead><tr><th>Tx ID</th><th>Score</th><th>Level</th><th>Status</th><th>Time</th></tr></thead><tbody>
+        ${recentAlerts.length?recentAlerts.map(a=>{
+          const tx=txs.find(t=>t.id===a.txId);
+          return `<tr class="clickable" onclick="go('tx/'+a.txId)"><td><strong>${a.txId}</strong></td><td>${a.score.toFixed(2)}</td><td>${riskBadge(a.level)}</td><td>${statusBadge(a.status)}</td><td style="color:var(--muted);font-size:12px">${fmtDate(a.created)}</td></tr>`;
+        }).join(''):'<tr><td colspan="5" class="empty">No alerts yet</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ─── Transactions list ─── */
+function pgTransactions(){
+  return `<div class="card">
+    <div class="card-h"><div><h3>All transactions</h3><div class="sub">${S.txs.length} transactions loaded · click any row for details</div></div>
+      <button class="btn btn-primary btn-sm" onclick="go('upload')">${I.upload} Upload CSV</button></div>
+    <div class="filter-bar">
+      <div class="search-box" style="width:240px"><svg>${I.search}</svg><input id="txSearch" placeholder="Search ID / merchant / card..." oninput="renderTxTable()"></div>
+      <select id="txCat" onchange="renderTxTable()"><option value="">All categories</option>${[...new Set(S.txs.map(t=>t.cat))].map(c=>`<option>${c}</option>`).join('')}</select>
+      <select id="txRisk" onchange="renderTxTable()"><option value="">All risk</option><option>low</option><option>medium</option><option>high</option></select>
+      <select id="txChan" onchange="renderTxTable()"><option value="">All channels</option>${[...new Set(S.txs.map(t=>t.channel))].map(c=>`<option>${c}</option>`).join('')}</select>
+      <div style="margin-left:auto;font-size:12px;color:var(--muted)" id="txCount"></div>
+    </div>
+    <div class="table-wrap" id="txTable"></div>
+  </div>`;
+}
+function renderTxTable(){
+  const q=(document.getElementById('txSearch')?.value||'').toLowerCase();
+  const cat=document.getElementById('txCat')?.value||'';
+  const risk=document.getElementById('txRisk')?.value||'';
+  const chan=document.getElementById('txChan')?.value||'';
+  let rows=S.txs.filter(t=>{
+    if(cat&&t.cat!==cat) return false;
+    if(chan&&t.channel!==chan) return false;
+    const pred=S.predictions.find(p=>p.transaction_id===t.id);
+    if(risk&&(!pred||pred.risk_level!==risk)) return false;
+    if(q&&!(t.id.toLowerCase().includes(q)||t.merchant.toLowerCase().includes(q)||t.cardLast4.includes(q)||t.country.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const c=document.getElementById('txCount');
+  if(c) c.textContent=rows.length+' of '+S.txs.length+' shown';
+  document.getElementById('txTable').innerHTML=`<table><thead><tr><th>Tx ID</th><th>Date</th><th>Merchant</th><th>Category</th><th class="hide-sm">Channel</th><th style="text-align:right">Amount</th><th class="hide-sm">Risk</th></tr></thead><tbody>
+  ${rows.map(t=>{
+    const p=S.predictions.find(p=>p.transaction_id===t.id);
+    return `<tr class="clickable" onclick="go('tx/${t.id}')">
+      <td><strong>${t.id}</strong></td><td style="font-size:12px;color:var(--muted)">${fmtDate(t.date)}</td>
+      <td>${esc(t.merchant)}<div style="font-size:11px;color:var(--muted)">•••• ${t.cardLast4} · ${t.cardType}</div></td>
+      <td>${t.cat}</td><td class="hide-sm">${t.channel}</td>
+      <td style="text-align:right;font-weight:600">${money(t.amount)}</td>
+      <td class="hide-sm">${p?riskBadge(p.risk_level):'<span class="badge neutral">Not scored</span>'}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7"><div class="empty">'+I.search+'<div>No transactions match your filters</div></div></td></tr>'}
+  </tbody></table>`;
+}
+
+/* ─── Upload ─── */
+function pgUpload(){
+  return `<div class="grid" style="grid-template-columns:1.5fr 1fr">
+    <div class="card">
+      <div class="card-h"><div><h3>Upload transactions</h3><div class="sub">CSV file with transaction features</div></div></div>
+      <div class="upload-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+        ${I.upload}<div style="font-weight:600;margin-top:6px">Drop CSV here or click to browse</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Required columns: amount, hour, merchant, category, country, channel</div>
+      </div>
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCsv(this.files[0])">
+      <div style="margin-top:18px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Or paste sample CSV:</div>
+        <textarea id="csvPaste" rows="4" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;font-family:monospace;font-size:12px" placeholder="amount,hour,merchant,category,country,channel&#10;1250.50,3,ElectronicsHub,Electronics,Nigeria,Online&#10;42.10,14,Starbucks,Food,United States,POS">amount,hour,merchant,category,country,channel,attempts
+1850.00,2,SuspiciousStore,Electronics,Russia,Online,5
+12.99,15,Netflix,Entertainment,United States,Online,1</textarea>
+        <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="handlePaste()">${I.play} Parse &amp; preview</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>Validation results</h3><div class="sub">Preview before import</div></div></div>
+      <div id="uploadResult"><div class="empty">${I.upload}<div>No file parsed yet</div><div style="font-size:12px;margin-top:6px">Upload a CSV or use the sample</div></div></div>
+    </div>
+  </div>`;
+}
+function handleCsv(file){
+  if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>parseCsv(e.target.result,file.name);
+  r.readAsText(file);
+}
+function handlePaste(){
+  parseCsv(document.getElementById('csvPaste').value,'pasted.csv');
+}
+function parseCsv(text,name){
+  const lines=text.trim().split('\n').filter(l=>l.trim());
+  if(lines.length<2){toast('CSV needs a header + at least 1 row','error');return}
+  const hdr=lines[0].split(',').map(s=>s.trim().toLowerCase());
+  const rows=lines.slice(1).map(l=>l.split(','));
+  const valid=[]; const errors=[];
+  const idx={amount:hdr.indexOf('amount'),hour:hdr.indexOf('hour'),merchant:hdr.indexOf('merchant'),category:hdr.indexOf('category'),country:hdr.indexOf('country'),channel:hdr.indexOf('channel'),attempts:hdr.indexOf('attempts')};
+  rows.forEach((r,i)=>{
+    const amt=parseFloat(r[idx.amount]);
+    const hr=parseInt(r[idx.hour]);
+    if(isNaN(amt)||isNaN(hr)){errors.push({row:i+2,msg:'Invalid number'});return}
+    valid.push({
+      id:'NEW'+pad(valid.length+1,3), date:new Date(), amount:amt, hour:hr,
+      merchant:r[idx.merchant]||'Unknown', cat:r[idx.category]||'Other',
+      country:r[idx.country]||'United States', foreign:(r[idx.country]||'')!=='United States',
+      channel:r[idx.channel]||'Online', attempts:parseInt(r[idx.attempts]||'1'),
+      newDevice:Math.random()<0.2, vpn:Math.random()<0.15, cardType:'Visa',
+      cardLast4:pad(randInt(0,9999),4), distanceKm:rand(2,500), v1:rand(-3,3),v2:rand(-3,3),v3:rand(-3,3),v4:rand(-3,3),v5:rand(-3,3)
+    });
+  });
+  document.getElementById('uploadResult').innerHTML=`
+    <div class="stat-grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+      <div style="padding:12px;background:var(--low-soft);border-radius:7px"><div style="font-size:11px;color:var(--low);font-weight:600">VALID</div><div style="font-size:22px;font-weight:700;color:var(--low)">${valid.length}</div></div>
+      <div style="padding:12px;background:errors.length?var(--high-soft):var(--line-soft);border-radius:7px"><div style="font-size:11px;color:${errors.length?'var(--high)':'var(--muted)'};font-weight:600">ERRORS</div><div style="font-size:22px;font-weight:700;color:${errors.length?'var(--high)':'var(--muted)'}">${errors.length}</div></div>
+    </div>
+    ${errors.length?'<div style="font-size:12px;color:var(--high);margin-bottom:10px">'+errors.map(e=>'Row '+e.row+': '+e.msg).join(' · ')+'</div>':''}
+    <div class="table-wrap" style="max-height:240px"><table><thead><tr><th>Merchant</th><th>Amount</th><th>Hr</th><th>Country</th></tr></thead><tbody>
+    ${valid.map(v=>`<tr><td>${esc(v.merchant)}</td><td>${money(v.amount)}</td><td>${v.hour}</td><td>${v.country}</td></tr>`).join('')}
+    </tbody></table></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px" onclick="importTx(${JSON.stringify(valid.map(v=>v.id)).replace(/"/g,'&quot;')})">${I.check} Import ${valid.length} transactions</button>`;
+  window._pendingTx=valid;
+}
+function importTx(ids){
+  if(!window._pendingTx) return;
+  S.txs=window._pendingTx.concat(S.txs);
+  window._pendingTx=null;
+  save();
+  toast('Imported '+ids.length+' transactions','success');
+  go('transactions');
+}
+
+/* ─── Transaction details ─── */
+function pgTxDetail(id){
+  const tx=S.txs.find(t=>t.id===id);
+  if(!tx) return '<div class="card empty">'+I.tx+'<div>Transaction not found</div></div>';
+  const pred=S.predictions.find(p=>p.transaction_id===id);
+  return `<div class="grid" style="grid-template-columns:1.4fr 1fr">
+    <div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-h"><div><h3>${tx.id}</h3><div class="sub">${esc(tx.merchant)} · ${fmtDate(tx.date)}</div></div>
+          <div class="row">
+            ${pred?riskBadge(pred.risk_level):'<span class="badge neutral">Not scored</span>'}
+            <button class="btn btn-ghost btn-sm" onclick="go('transactions')">← Back</button>
+          </div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:8px">
+          <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Amount</div><div style="font-size:20px;font-weight:700">${money(tx.amount)}</div></div>
+          <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Hour</div><div style="font-size:20px;font-weight:700">${pad(tx.hour,2)}:00</div></div>
+          <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Channel</div><div style="font-size:16px;font-weight:600;margin-top:4px">${tx.channel}</div></div>
+          <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Attempts</div><div style="font-size:20px;font-weight:700;color:${tx.attempts>=4?'var(--high)':'inherit'}">${tx.attempts}</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Transaction features</h3></div>
+        <div class="two-col">
+          <div><div class="kv"><span class="k">Card</span><span class="v">•••• ${tx.cardLast4}</span></div><div class="kv"><span class="k">Card type</span><span class="v">${tx.cardType}</span></div><div class="kv"><span class="k">Merchant</span><span class="v">${esc(tx.merchant)}</span></div><div class="kv"><span class="k">Category</span><span class="v">${tx.cat}</span></div><div class="kv"><span class="k">Country</span><span class="v">${tx.country}</span></div></div>
+          <div><div class="kv"><span class="k">Distance</span><span class="v">${Math.round(tx.distanceKm)} km</span></div><div class="kv"><span class="k">Foreign?</span><span class="v">${tx.foreign?'Yes':'No'}</span></div><div class="kv"><span class="k">New device</span><span class="v">${tx.newDevice?'Yes':'No'}</span></div><div class="kv"><span class="k">VPN/Proxy</span><span class="v">${tx.vpn?'Yes':'No'}</span></div><div class="kv"><span class="k">Date</span><span class="v">${fmtDate(tx.date)}</span></div></div>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft)">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">PCA components (V1-V5)</div>
+          <div class="row">${[tx.v1,tx.v2,tx.v3,tx.v4,tx.v5].map((v,i)=>`<span class="badge neutral">V${i+1}: ${v.toFixed(3)}</span>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-h"><div><h3>Fraud prediction</h3><div class="sub">${MODEL.name} v${MODEL.version}</div></div></div>
+        ${pred?`
+          <div class="gauge-wrap" style="margin:10px 0 18px">
+            <div class="gauge">${gauge(pred.fraud_score,pred.risk_level)}<div class="g-cnt"><div class="g-val" style="color:var(--${pred.risk_level==='high'?'high':pred.risk_level==='medium'?'med':'low'})">${(pred.fraud_score*100).toFixed(0)}</div><div class="g-lbl">Fraud score</div></div></div>
+            <div>${riskBadge(pred.risk_level)}</div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin:14px 0 8px">Top contributing features</div>
+          ${pred.top_features.map(f=>`<div class="feat-bar"><div class="fb-lbl">${f.k}</div><div class="fb-track"><div class="fb-fill" style="width:${f.w*280}%"></div></div><div class="fb-val">+${(f.w*100).toFixed(0)}%</div></div>`).join('')}
+          <div style="font-size:11px;color:var(--muted);margin-top:12px">Scored ${fmtDate(pred.timestamp)}</div>
+          <div class="row" style="margin-top:14px">
+            ${pred.risk_level==='high'&&!S.alerts.find(a=>a.txId===tx.id)?`<button class="btn btn-danger btn-sm" onclick="createAlert('${tx.id}')">${I.alert} Create alert</button>`:''}
+            <button class="btn btn-ghost btn-sm" onclick="go('detect/${tx.id}')">${I.play} Re-run prediction</button>
+          </div>
+        `:`<div class="empty" style="padding:30px 10px">${I.detect}<div>Not scored yet</div><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="go('detect/${tx.id}')">${I.play} Run fraud detection</button></div>`}
+      </div>
+    </div>
+  </div>`;
+}
+function gauge(score,level){
+  const r=78, c=2*Math.PI*r, off=c*(1-score);
+  const color=level==='high'?'#DC2626':level==='medium'?'#D97706':'#16A34A';
+  return `<svg viewBox="0 0 180 180" width="180" height="180"><circle cx="90" cy="90" r="${r}" fill="none" stroke="#EEF2F6" stroke-width="12"/><circle cx="90" cy="90" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 90 90)"/></svg>`;
+}
+function createAlert(txId){
+  const pred=S.predictions.find(p=>p.transaction_id===txId);
+  if(!pred) return;
+  const a={id:'ALT'+pad(100+S.alerts.length,4),txId,score:pred.fraud_score,level:pred.risk_level,status:'open',created:new Date().toISOString()};
+  S.alerts.push(a);
+  S.audit.unshift({t:new Date(),who:S.currentUser?.name||'analyst',act:'Created alert '+a.id+' for '+txId,ip:'10.0.0.18'});
+  save();
+  toast('Alert '+a.id+' created','success');
+  go('alerts');
+}
+
+/* ─── Fraud detection ─── */
+function pgDetect(id){
+  const tx=id?S.txs.find(t=>t.id===id):S.txs[0];
+  return `<div class="grid" style="grid-template-columns:1fr 1.2fr">
+    <div class="card">
+      <div class="card-h"><div><h3>Run fraud detection</h3><div class="sub">Score a transaction with ${MODEL.name}</div></div></div>
+      <div class="field"><label>Select transaction</label>
+        <select id="detSel" onchange="go('detect/'+this.value)">${S.txs.map(t=>`<option value="${t.id}" ${t.id===(id||S.txs[0].id)?'selected':''}>${t.id} — ${esc(t.merchant)} (${money(t.amount)})</option>`).join('')}</select>
+      </div>
+      <div id="detPreview" style="margin-top:10px"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px" onclick="runDetect()">${I.play} Run prediction</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center">Model: ${MODEL.name} v${MODEL.version} · loads from joblib</div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Prediction result</h3><div class="sub">Live output from the ML engine</div></div></div><div id="detResult"><div class="empty">${I.detect}<div>Run a prediction to see the result</div></div></div></div>
+  </div>`;
+}
+function bindDetect(id){
+  const tx=id?S.txs.find(t=>t.id===id):S.txs[0];
+  if(tx) document.getElementById('detPreview').innerHTML=previewTx(tx);
+}
+function previewTx(tx){
+  return `<div style="padding:12px;background:var(--line-soft);border-radius:7px;font-size:12.5px">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><strong>${tx.id}</strong><span style="color:var(--muted)">${fmtDate(tx.date)}</span></div>
+    <div class="kv"><span class="k">Merchant</span><span class="v">${esc(tx.merchant)}</span></div>
+    <div class="kv"><span class="k">Amount</span><span class="v">${money(tx.amount)}</span></div>
+    <div class="kv"><span class="k">Hour / Country</span><span class="v">${pad(tx.hour,2)}:00 · ${tx.country}</span></div>
+    <div class="kv"><span class="k">Channel / Attempts</span><span class="v">${tx.channel} · ${tx.attempts}</span></div>
+  </div>`;
+}
+function runDetect(){
+  const sel=document.getElementById('detSel').value;
+  const tx=S.txs.find(t=>t.id===sel);
+  if(!tx) return;
+  // simulate latency
+  const res=document.getElementById('detResult');
+  res.innerHTML='<div class="empty"><div style="width:30px;height:30px;border:3px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px"></div>Scoring transaction…</div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
+  setTimeout(()=>{
+    const result=scoreTx(tx);
+    // upsert prediction
+    const idx=S.predictions.findIndex(p=>p.transaction_id===tx.id);
+    if(idx>=0) S.predictions[idx]={...result,timestamp:new Date().toISOString()};
+    else S.predictions.push({...result,timestamp:new Date().toISOString()});
+    S.audit.unshift({t:new Date(),who:S.currentUser?.name||'analyst',act:'Ran fraud prediction on '+tx.id+' (score='+result.fraud_score+')',ip:'10.0.0.18'});
+    save();
+    res.innerHTML=`
+      <div class="gauge-wrap" style="margin:10px 0 18px">
+        <div class="gauge">${gauge(result.fraud_score,result.risk_level)}<div class="g-cnt"><div class="g-val" style="color:var(--${result.risk_level==='high'?'high':result.risk_level==='medium'?'med':'low'})">${(result.fraud_score*100).toFixed(0)}</div><div class="g-lbl">Fraud score</div></div></div>
+        <div style="font-size:12px;color:var(--muted)">${result.prediction==='suspicious'?'🚫 Suspicious':result.prediction==='review'?'⚠ Needs review':'✓ Genuine'}</div>
+        ${riskBadge(result.risk_level)}
+      </div>
+      <div style="background:var(--line-soft);padding:12px;border-radius:7px;font-size:12px;font-family:monospace;white-space:pre-wrap;color:var(--ink-soft)">${JSON.stringify(result,null,2)}</div>
+      <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin:16px 0 8px">Top contributing features</div>
+      ${result.top_features.map(f=>`<div class="feat-bar"><div class="fb-lbl">${f.k}</div><div class="fb-track"><div class="fb-fill" style="width:${f.w*280}%"></div></div><div class="fb-val">+${(f.w*100).toFixed(0)}%</div></div>`).join('')}
+      <div class="row" style="margin-top:16px">
+        ${result.risk_level==='high'?`<button class="btn btn-danger btn-sm" onclick="createAlert('${tx.id}')">${I.alert} Create alert</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="go('tx/${tx.id}')">View details</button>
+      </div>`;
+    toast('Prediction complete · score '+(result.fraud_score*100).toFixed(0)+'%','success');
+  },700);
+}
+
+/* ─── Risk analysis ─── */
+function pgRisk(){
+  const preds=S.predictions;
+  const low=preds.filter(p=>p.risk_level==='low');
+  const med=preds.filter(p=>p.risk_level==='medium');
+  const high=preds.filter(p=>p.risk_level==='high');
+  return `<div class="stat-grid">
+    <div class="stat"><div class="icn" style="background:var(--low-soft);color:var(--low)">${I.shield}</div><div class="lbl">Low risk</div><div class="val" style="color:var(--low)">${low.length}</div></div>
+    <div class="stat"><div class="icn" style="background:var(--med-soft);color:var(--med)">${I.risk}</div><div class="lbl">Medium risk</div><div class="val" style="color:var(--med)">${med.length}</div></div>
+    <div class="stat"><div class="icn" style="background:var(--high-soft);color:var(--high)">${I.alert}</div><div class="lbl">High risk</div><div class="val" style="color:var(--high)">${high.length}</div></div>
+    <div class="stat"><div class="icn" style="background:var(--info-soft);color:var(--info)">${I.detect}</div><div class="lbl">Avg fraud score</div><div class="val">${(preds.reduce((a,p)=>a+p.fraud_score,0)/(preds.length||1)*100).toFixed(0)}%</div></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1.3fr;margin-top:18px">
+    <div class="card"><div class="card-h"><div><h3>Risk breakdown</h3><div class="sub">Distribution by level</div></div></div>
+      <div style="display:flex;justify-content:center;margin:10px 0">${donutChart([{v:low.length,c:'low'},{v:med.length,c:'med'},{v:high.length,c:'high'}])}</div>
+      <div class="legend" style="justify-content:center"><span><i style="background:var(--low)"></i>Low ${low.length}</span><span><i style="background:var(--med)"></i>Medium ${med.length}</span><span><i style="background:var(--high)"></i>High ${high.length}</span></div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Score histogram</h3><div class="sub">Number of transactions per score band</div></div></div>
+      ${barChart([
+        {l:'0-20',v:preds.filter(p=>p.fraud_score<0.2).length,c:'#16A34A'},
+        {l:'20-40',v:preds.filter(p=>p.fraud_score>=0.2&&p.fraud_score<0.4).length,c:'#16A34A'},
+        {l:'40-60',v:preds.filter(p=>p.fraud_score>=0.4&&p.fraud_score<0.6).length,c:'#D97706'},
+        {l:'60-80',v:preds.filter(p=>p.fraud_score>=0.6&&p.fraud_score<0.8).length,c:'#D97706'},
+        {l:'80-100',v:preds.filter(p=>p.fraud_score>=0.8).length,c:'#DC2626'},
+      ])}
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px"><div class="card-h"><div><h3>High-risk transactions</h3><div class="sub">Requiring immediate review</div></div></div>
+    <div class="table-wrap no-scroll"><table><thead><tr><th>Tx ID</th><th>Merchant</th><th>Amount</th><th>Score</th><th>Top factor</th><th></th></tr></thead><tbody>
+    ${high.length?high.map(p=>{
+      const tx=S.txs.find(t=>t.id===p.transaction_id);
+      return `<tr><td><strong>${p.transaction_id}</strong></td><td>${tx?esc(tx.merchant):'—'}</td><td>${tx?money(tx.amount):'—'}</td><td><strong style="color:var(--high)">${(p.fraud_score*100).toFixed(0)}%</strong></td><td>${p.top_features[0]?.k||'—'}</td><td><button class="btn btn-ghost btn-sm" onclick="go('tx/${p.transaction_id}')">Open</button></td></tr>`;
+    }).join(''):'<tr><td colspan="6" class="empty">No high-risk transactions</td></tr>'}
+    </tbody></table></div>
+  </div>`;
+}
+
+/* ─── Alerts ─── */
+function pgAlerts(){
+  return `<div class="card">
+    <div class="card-h"><div><h3>Fraud alerts</h3><div class="sub">${S.alerts.length} alerts · ${S.alerts.filter(a=>a.status==='open').length} open</div></div>
+      <div class="seg" id="alertFilter"><button class="active" data-f="all">All</button><button data-f="open">Open</button><button data-f="acknowledged">Acknowledged</button></div>
+    </div>
+    <div class="table-wrap no-scroll" id="alertTable"></div>
+  </div>`;
+}
+function bindAlerts(){
+  document.querySelectorAll('#alertFilter button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#alertFilter button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); renderAlerts(b.dataset.f);
+  });
+  renderAlerts('all');
+}
+function renderAlerts(f){
+  let list=S.alerts.slice().reverse();
+  if(f!=='all') list=list.filter(a=>a.status===f);
+  document.getElementById('alertTable').innerHTML=`<table><thead><tr><th>Alert</th><th>Transaction</th><th>Score</th><th>Level</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
+  ${list.length?list.map(a=>{
+    const tx=S.txs.find(t=>t.id===a.txId);
+    return `<tr><td><strong>${a.id}</strong></td><td>${a.txId}<div style="font-size:11px;color:var(--muted)">${tx?esc(tx.merchant):'—'}</div></td><td><strong style="color:var(--${a.level==='high'?'high':'med'})">${(a.score*100).toFixed(0)}%</strong></td><td>${riskBadge(a.level)}</td><td>${statusBadge(a.status)}</td><td style="font-size:12px;color:var(--muted)">${fmtDate(a.created)}</td>
+      <td><div class="row">${a.status==='open'?`<button class="btn btn-ghost btn-sm" onclick="ackAlert('${a.id}')">Acknowledge</button>`:''}<button class="btn btn-ghost btn-sm" onclick="go('tx/${a.txId}')">Open</button></div></td></tr>`;
+  }).join(''):'<tr><td colspan="7" class="empty">'+I.alert+'<div>No alerts in this view</div></td></tr>'}
+  </tbody></table>`;
+}
+function ackAlert(id){
+  const a=S.alerts.find(x=>x.id===id); if(!a) return;
+  a.status='acknowledged';
+  S.audit.unshift({t:new Date(),who:S.currentUser?.name||'analyst',act:'Acknowledged alert '+id,ip:'10.0.0.18'});
+  save(); toast('Alert '+id+' acknowledged','success'); renderAlerts(document.querySelector('#alertFilter button.active').dataset.f);
+}
+
+/* ─── Investigations ─── */
+function pgCases(){
+  return `<div class="grid" style="grid-template-columns:1.3fr 1fr">
+    <div class="card"><div class="card-h"><div><h3>Investigation cases</h3><div class="sub">${S.cases.length} cases</div></div><button class="btn btn-primary btn-sm" onclick="openCaseModal()">${I.plus} New case</button></div>
+      <div class="table-wrap no-scroll" id="caseTable"></div></div>
+    <div class="card"><div class="card-h"><div><h3>Case detail</h3></div></div><div id="caseDetail"><div class="empty">${I.case}<div>Select a case to view</div></div></div></div>
+  </div>`;
+}
+function bindCases(){renderCases()}
+function renderCases(){
+  document.getElementById('caseTable').innerHTML=`<table><thead><tr><th>Case</th><th>Tx</th><th>Score</th><th>Status</th><th>Assignee</th></tr></thead><tbody>
+  ${S.cases.map(c=>`<tr class="clickable" onclick="openCase('${c.id}')"><td><strong>${c.id}</strong></td><td>${c.txId}</td><td>${(c.score*100).toFixed(0)}%</td><td>${statusBadge(c.status)}</td><td style="font-size:12px">${c.assignee}</td></tr>`).join('')}
+  </tbody></table>`;
+  if(!document.querySelector('#caseDetail .empty')===false && S.cases[0]) openCase(S.cases[0].id);
+}
+function openCase(id){
+  const c=S.cases.find(x=>x.id===id); if(!c) return;
+  document.querySelectorAll('#caseTable tr').forEach(tr=>tr.classList.remove('active'));
+  document.getElementById('caseDetail').innerHTML=`
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h3 style="font-size:16px">${c.id}</h3><div style="font-size:12px;color:var(--muted)">Transaction ${c.txId} · score ${(c.score*100).toFixed(0)}%</div></div>${statusBadge(c.status)}</div>
+    <div class="kv"><span class="k">Assignee</span><span class="v">${c.assignee}</span></div>
+    <div class="kv"><span class="k">Opened</span><span class="v">${fmtDate(c.opened)}</span></div>
+    <div class="kv"><span class="k">Alert</span><span class="v">${c.alertId}</span></div>
+    <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin:18px 0 10px">Investigation notes</div>
+    ${c.notes.length?`<div class="timeline">${c.notes.map(n=>`<div class="tl-item"><div class="tl-t">${n.by}</div><div class="tl-c">${esc(n.t)}</div></div>`).join('')}</div>`:'<div style="font-size:12px;color:var(--muted);margin-bottom:12px">No notes yet</div>'}
+    <textarea id="caseNote" rows="2" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:12.5px" placeholder="Add a note…"></textarea>
+    <div class="row" style="margin-top:10px;gap:6px">
+      <button class="btn btn-primary btn-sm" onclick="addNote('${c.id}')">Add note</button>
+      <button class="btn btn-ghost btn-sm" onclick="setCaseStatus('${c.id}','resolved')">Resolve</button>
+      <button class="btn btn-danger btn-sm" onclick="setCaseStatus('${c.id}','escalated')">Escalate</button>
+    </div>`;
+  document.querySelectorAll('#caseTable tr.clickable').forEach(tr=>{
+    if(tr.textContent.includes(c.id)) tr.style.background='var(--accent-soft)';
+  });
+}
+function addNote(id){
+  const c=S.cases.find(x=>x.id===id); const v=document.getElementById('caseNote').value.trim();
+  if(!v) return;
+  c.notes.push({by:S.currentUser?.name||'analyst',t:v});
+  S.audit.unshift({t:new Date(),who:S.currentUser?.name||'analyst',act:'Added note to '+id,ip:'10.0.0.18'});
+  save(); toast('Note added','success'); openCase(id);
+}
+function setCaseStatus(id,st){
+  const c=S.cases.find(x=>x.id===id); c.status=st;
+  S.audit.unshift({t:new Date(),who:S.currentUser?.name||'analyst',act:st==='resolved'?'Resolved '+id:'Escalated '+id,ip:'10.0.0.18'});
+  save(); toast('Case '+st,st==='resolved'?'success':'info'); renderCases(); openCase(id);
+}
+function openCaseModal(){
+  const high=S.predictions.filter(p=>p.risk_level==='high'&&!S.cases.find(c=>c.txId===p.transaction_id));
+  showModal('New investigation case',`
+    <div class="field"><label>Transaction</label><select id="ncTx">${high.length?high.map(p=>`<option value="${p.transaction_id}">${p.transaction_id} — score ${(p.fraud_score*100).toFixed(0)}%</option>`).join(''):'<option>No eligible transactions</option>'}</select></div>
+    <div class="field"><label>Assignee</label><select id="ncAs">${S.users.filter(u=>u.active).map(u=>`<option>${u.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Initial note</label><textarea id="ncNote" rows="3" placeholder="Describe the reason for opening this case…"></textarea></div>
+  `,()=>{
+    const txId=document.getElementById('ncTx').value;
+    const as=document.getElementById('ncAs').value;
+    const note=document.getElementById('ncNote').value.trim();
+    if(!txId){toast('No eligible transaction','error');return}
+    const pred=S.predictions.find(p=>p.transaction_id===txId);
+    const c={id:'CASE'+pad(50+S.cases.length,3),alertId:'—',txId,score:pred.fraud_score,status:'open',assignee:as,opened:new Date().toISOString(),notes:note?[{by:as,t:note}]:[]};
+    S.cases.push(c);
+    S.audit.unshift({t:new Date(),who:S.currentUser?.name||'analyst',act:'Created '+c.id+' for '+txId,ip:'10.0.0.18'});
+    save(); toast('Case '+c.id+' created','success'); go('cases');
+  });
+}
+
+/* ─── Reports ─── */
+function pgReports(){
+  const txs=S.txs;
+  const byCat={};txs.forEach(t=>{byCat[t.cat]=byCat[t.cat]||{count:0,amt:0};byCat[t.cat].count++;byCat[t.cat].amt+=t.amount});
+  const catBars=Object.entries(byCat).sort((a,b)=>b[1].amt-a[1].amt).slice(0,6).map(([l,v])=>({l,v:Math.round(v.amt),c:'#1B6B7A'}));
+  const byCountry={};txs.forEach(t=>{byCountry[t.country]=(byCountry[t.country]||0)+1});
+  const countryBars=Object.entries(byCountry).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([l,v])=>({l,v,c:'#2BA8BE'}));
+  const totalFraud=txs.filter(t=>{const p=S.predictions.find(p=>p.transaction_id===t.id);return p&&p.risk_level==='high'}).reduce((a,t)=>a+t.amount,0);
+  return `<div class="card" style="margin-bottom:18px"><div class="card-h"><div><h3>Investigation report</h3><div class="sub">Period: last 30 days · generated ${fmtDate(new Date())}</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="window.print()">${I.download} Export PDF</button></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="lbl">Total transactions</div><div class="val">${txs.length}</div></div>
+      <div class="stat"><div class="lbl">Fraud amount blocked</div><div class="val" style="color:var(--low)">${money(totalFraud)}</div></div>
+      <div class="stat"><div class="lbl">Cases resolved</div><div class="val">${S.cases.filter(c=>c.status==='resolved').length}</div></div>
+      <div class="stat"><div class="lbl">Avg resolution time</div><div class="val">4.2h</div></div>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-h"><div><h3>Volume by category</h3><div class="sub">Total amount ($)</div></div></div>${barChart(catBars)}</div>
+    <div class="card"><div class="card-h"><div><h3>Volume by country</h3><div class="sub">Transaction count</div></div></div>${barChart(countryBars)}</div>
+  </div>
+  <div class="card" style="margin-top:18px"><div class="card-h"><div><h3>Category breakdown</h3></div></div>
+    <div class="table-wrap no-scroll"><table><thead><tr><th>Category</th><th>Count</th><th>Total amount</th><th>Avg amount</th><th>Share</th></tr></thead><tbody>
+    ${Object.entries(byCat).sort((a,b)=>b[1].amt-a[1].amt).map(([cat,v])=>`<tr><td><strong>${cat}</strong></td><td>${v.count}</td><td>${money(v.amt)}</td><td>${money(v.amt/v.count)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:80px"><div style="width:${(v.amt/txs.reduce((a,t)=>a+t.amount,0)*100)}%;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--muted)">${(v.amt/txs.reduce((a,t)=>a+t.amount,0)*100).toFixed(1)}%</span></div></td></tr>`).join('')}
+    </tbody></table></div>
+  </div>`;
+}
+
+/* ─── Model performance ─── */
+function pgModel(){
+  const metrics=[{k:'Precision',v:0.873},{k:'Recall',v:0.812},{k:'F1-score',v:0.841},{k:'PR-AUC',v:0.876},{k:'Accuracy',v:0.999},{k:'FPR',v:0.004}];
+  const models=[
+    {n:'Logistic Regression',p:0.71,r:0.65,f1:0.68,pr:0.72},
+    {n:'Random Forest',p:0.87,r:0.81,f1:0.84,pr:0.88},
+    {n:'Isolation Forest',p:0.64,r:0.78,f1:0.70,pr:0.69},
+    {n:'XGBoost (opt.)',p:0.89,r:0.85,f1:0.87,pr:0.90},
+  ];
+  const featImp=[{k:'Amount',v:0.22},{k:'Hour (odd)',v:0.18},{k:'Foreign txn',v:0.15},{k:'V14',v:0.12},{k:'V4',v:0.10},{k:'Attempts',v:0.09},{k:'V10',v:0.07},{k:'New device',v:0.07}];
+  // PR curve points (recall, precision)
+  const prPts=[{x:0,y:1},{x:0.1,y:0.98},{x:0.2,y:0.97},{x:0.3,y:0.96},{x:0.4,y:0.94},{x:0.5,y:0.92},{x:0.6,y:0.90},{x:0.7,y:0.88},{x:0.81,y:0.87},{x:0.9,y:0.78},{x:1,y:0.42}];
+  return `<div class="stat-grid">
+    ${metrics.map(m=>`<div class="stat"><div class="lbl">${m.k}</div><div class="val" style="color:var(--accent)">${(m.v*100).toFixed(1)}%</div></div>`).join('')}
+  </div>
+  <div class="grid" style="grid-template-columns:1.2fr 1fr;margin-top:18px">
+    <div class="card"><div class="card-h"><div><h3>Confusion matrix</h3><div class="sub">On test set (56,962 transactions)</div></div></div>
+      <div class="conf-matrix">
+        <div class="cm-h"></div><div class="cm-h">Predicted genuine</div><div class="cm-h">Predicted fraud</div>
+        <div class="cm-h">Actual genuine</div><div class="cm-c"><div class="n">56,875</div><div class="l">True Negatives</div></div><div class="cm-c fp"><div class="n">82</div><div class="l">False Positives</div></div>
+        <div class="cm-h">Actual fraud</div><div class="cm-c fn"><div class="n">19</div><div class="l">False Negatives</div></div><div class="cm-c tp"><div class="n">82</div><div class="l">True Positives</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:12px">Recall = 82/(82+19) = 81.2% · Precision = 82/(82+82) = 50% at default threshold; tuned threshold gives 87% precision at 81% recall.</div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Precision-Recall curve</h3><div class="sub">PR-AUC = 0.876</div></div></div>${prCurve(prPts)}</div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:18px">
+    <div class="card"><div class="card-h"><div><h3>Model comparison</h3><div class="sub">All candidates evaluated on same test set</div></div></div>
+      <div class="table-wrap no-scroll"><table><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th></tr></thead><tbody>
+      ${models.map(m=>`<tr style="${m.n==='Random Forest'?'background:var(--accent-soft)':''}"><td><strong>${m.n}</strong>${m.n==='Random Forest'?'<span class="badge info" style="margin-left:6px">Deployed</span>':''}</td><td>${(m.p*100).toFixed(1)}%</td><td>${(m.r*100).toFixed(1)}%</td><td>${(m.f1*100).toFixed(1)}%</td><td>${(m.pr*100).toFixed(1)}%</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Feature importance</h3><div class="sub">Top features driving ${MODEL.name}</div></div></div>
+      ${featImp.map(f=>`<div class="feat-bar"><div class="fb-lbl">${f.k}</div><div class="fb-track"><div class="fb-fill" style="width:${f.v*320}%"></div></div><div class="fb-val">${(f.v*100).toFixed(0)}%</div></div>`).join('')}
+    </div>
+  </div>`;
+}
+function prCurve(pts){
+  const w=360,h=220,padL=34,padB=28,padT=12,padR=12;
+  const iw=w-padL-padR,ih=h-padT-padB;
+  const x=i=>padL+i*iw, y=p=>padT+ih-(p*ih);
+  let grid='';for(let g=0;g<=4;g++){const yy=padT+ih*g/4,xx=padL+iw*g/4;grid+=`<line x1="${padL}" y1="${yy}" x2="${w-padR}" y2="${yy}" stroke="#EEF2F6"/><line x1="${xx}" y1="${padT}" x2="${xx}" y2="${padT+ih}" stroke="#EEF2F6"/><text x="${padL-6}" y="${yy+3}" text-anchor="end" font-size="9" fill="#9AA6B2">${g/4}</text><text x="${xx}" y="${h-8}" text-anchor="middle" font-size="9" fill="#9AA6B2">${g/4}</text>`}
+  const path=pts.map((p,i)=>(i?'L':'M')+x(p.x)+' '+y(p.y)).join(' ');
+  const area=path+` L${x(1)} ${y(0)} L${x(0)} ${y(0)} Z`;
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart-box"><defs><linearGradient id="prg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2BA8BE" stop-opacity=".22"/><stop offset="1" stop-color="#2BA8BE" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#prg)"/><path d="${path}" fill="none" stroke="#1B6B7A" stroke-width="2.2"/>${pts.map(p=>`<circle cx="${x(p.x)}" cy="${y(p.y)}" r="3" fill="#fff" stroke="#1B6B7A" stroke-width="2"/>`).join('')}<text x="${padL+iw/2}" y="${h-2}" text-anchor="middle" font-size="10" fill="#6B7C84">Recall</text><text x="10" y="${padT+ih/2}" text-anchor="middle" font-size="10" fill="#6B7C84" transform="rotate(-90 10 ${padT+ih/2})">Precision</text></svg>`;
+}
+
+/* ─── Users ─── */
+function pgUsers(){
+  return `<div class="card"><div class="card-h"><div><h3>User management</h3><div class="sub">${S.users.length} users · ${S.users.filter(u=>u.active).length} active</div></div><button class="btn btn-primary btn-sm" onclick="openUserModal()">${I.plus} Add user</button></div>
+    <div class="table-wrap no-scroll"><table><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Last active</th><th></th></tr></thead><tbody>
+    ${S.users.map(u=>`<tr><td><div class="row" style="gap:10px"><div class="avatar sm">${initials(u.name)}</div><strong>${u.name}</strong></div></td><td style="color:var(--muted)">${u.email}</td><td><span class="badge ${u.role==='admin'?'high':u.role==='analyst'?'info':'neutral'}">${u.role}</span></td><td>${u.active?'<span class="badge low">Active</span>':'<span class="badge neutral">Inactive</span>'}</td><td style="font-size:12px;color:var(--muted)">${u.last}</td><td><button class="btn btn-ghost btn-sm" onclick="toggleUser('${u.id}')">${u.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}
+    </tbody></table></div>
+  </div>`;
+}
+function toggleUser(id){const u=S.users.find(x=>x.id===id);u.active=!u.active;u.last=u.active?'Active now':'Just deactivated';S.audit.unshift({t:new Date(),who:S.currentUser?.name||'admin',act:(u.active?'Activated':'Deactivated')+' user '+u.name,ip:'10.0.0.12'});save();toast('User '+(u.active?'activated':'deactivated'),'success');go('users')}
+function openUserModal(){
+  showModal('Add user',`
+    <div class="field"><label>Full name</label><input id="nuName" placeholder="Jane Doe"></div>
+    <div class="field"><label>Email</label><input id="nuEmail" type="email" placeholder="jane@ps85.io"></div>
+    <div class="field"><label>Role</label><select id="nuRole"><option value="analyst">Analyst</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select></div>
+  `,()=>{
+    const name=document.getElementById('nuName').value.trim();
+    const email=document.getElementById('nuEmail').value.trim();
+    const role=document.getElementById('nuRole').value;
+    if(!name||!email){toast('Name and email required','error');return}
+    S.users.push({id:'U'+(S.users.length+1),name,email,role,active:true,last:'Just added'});
+    S.audit.unshift({t:new Date(),who:S.currentUser?.name||'admin',act:'Created user '+name,ip:'10.0.0.12'});
+    save();toast('User '+name+' added','success');go('users');
+  });
+}
+
+/* ─── Audit logs ─── */
+function pgAudit(){
+  return `<div class="card"><div class="card-h"><div><h3>Audit log</h3><div class="sub">${S.audit.length} events recorded</div></div></div>
+    <div class="filter-bar"><div class="search-box" style="width:240px">${I.search}<input id="auditSearch" placeholder="Search activity…" oninput="renderAudit()"></div><select id="auditWho" onchange="renderAudit()"><option value="">All users</option>${[...new Set(S.audit.map(a=>a.who))].map(w=>`<option>${w}</option>`).join('')}</select></div>
+    <div class="table-wrap" id="auditTable"></div>
+  </div>`;
+}
+function bindAudit(){renderAudit()}
+function renderAudit(){
+  const q=(document.getElementById('auditSearch')?.value||'').toLowerCase();
+  const who=document.getElementById('auditWho')?.value||'';
+  let rows=S.audit.filter(a=>(!who||a.who===who)&&(!q||(a.act+a.who).toLowerCase().includes(q)));
+  document.getElementById('auditTable').innerHTML=`<table><thead><tr><th>Time</th><th>User</th><th>Activity</th><th>IP</th></tr></thead><tbody>
+  ${rows.length?rows.map(a=>`<tr><td style="font-size:12px;color:var(--muted);white-space:nowrap">${fmtDate(a.t)}</td><td><div class="row" style="gap:8px"><div class="avatar sm" style="background:${a.who==='system'?'#6B7C84':'linear-gradient(135deg,var(--accent-bright),var(--accent))'}">${a.who==='system'?'SY':initials(a.who)}</div><span>${a.who}</span></div></td><td>${esc(a.act)}</td><td style="font-size:12px;color:var(--muted)">${a.ip}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">No matching events</td></tr>'}
+  </tbody></table>`;
+}
+
+/* ─── Settings ─── */
+function pgSettings(){
+  const s=S.settings;
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-h"><h3>Account</h3></div>
+      <div class="field"><label>Display name</label><input value="${S.currentUser?.name||'Aisha Khan'}"></div>
+      <div class="field"><label>Email</label><input type="email" value="${S.currentUser?.email||'aisha@ps85.io'}"></div>
+      <div class="field"><label>Role</label><input disabled value="${S.currentUser?.role||'admin'}" style="text-transform:capitalize"></div>
+      <button class="btn btn-primary btn-sm">Save changes</button>
+    </div>
+    <div class="card"><div class="card-h"><h3>Notifications</h3></div>
+      <div class="kv"><span class="k">Email alerts (high-risk)</span><label class="switch"><input type="checkbox" ${s.notifEmail?'checked':''} onchange="S.settings.notifEmail=this.checked;save()"><span class="sl"></span></label></div>
+      <div class="kv"><span class="k">Push notifications</span><label class="switch"><input type="checkbox" ${s.notifPush?'checked':''} onchange="S.settings.notifPush=this.checked;save()"><span class="sl"></span></label></div>
+      <div class="kv"><span class="k">Auto-flag high-risk tx</span><label class="switch"><input type="checkbox" ${s.autoFlag?'checked':''} onchange="S.settings.autoFlag=this.checked;save()"><span class="sl"></span></label></div>
+      <div class="kv"><span class="k">Dark mode</span><label class="switch"><input type="checkbox" ${s.darkMode?'checked':''} onchange="S.settings.darkMode=this.checked;save()"><span class="sl"></span></label></div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Fraud detection thresholds</h3></div>
+      <div class="field"><label>High-risk threshold (currently ${(s.threshold*100).toFixed(0)}%)</label><input type="range" min="50" max="95" value="${s.threshold*100}" style="width:100%" oninput="document.getElementById('thrVal').textContent=this.value+'%';S.settings.threshold=this.value/100;save()"></div>
+      <div id="thrVal" style="font-size:13px;color:var(--accent);font-weight:600;margin-top:-8px;margin-bottom:8px">${(s.threshold*100).toFixed(0)}%</div>
+      <div class="hint" style="font-size:12px;color:var(--muted)">Transactions scoring above this threshold are automatically flagged as high-risk and create alerts.</div>
+      <div class="field" style="margin-top:14px"><label>Table page size</label><select onchange="S.settings.pageSize=+this.value;save()"><option ${s.pageSize===10?'selected':''}>10</option><option ${s.pageSize===25?'selected':''}>25</option><option ${s.pageSize===50?'selected':''}>50</option></select></div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Model</h3></div>
+      <div class="kv"><span class="k">Active model</span><span class="v">${MODEL.name}</span></div>
+      <div class="kv"><span class="k">Version</span><span class="v">${MODEL.version}</span></div>
+      <div class="kv"><span class="k">Trained on</span><span class="v">284,807 rows (ULB)</span></div>
+      <div class="kv"><span class="k">Last deployed</span><span class="v">3 days ago</span></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px">${I.download} Download model card</button>
+    </div>
+    <div class="card" style="border-color:var(--high-soft)"><div class="card-h"><h3 style="color:var(--high)">Danger zone</h3></div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Reset all demo data to its initial state. This clears transactions, predictions, alerts, cases and audit log.</div>
+      <button class="btn btn-danger btn-sm" onclick="resetDemo()">Reset demo data</button>
+    </div>
+  </div>`;
+}
+function resetDemo(){localStorage.removeItem(STORE_KEY);S=loadState();toast('Demo data reset','success');go('dashboard')}
+
+/* ════════════════════════════════════════════════════════════
+   ROUTER & APP SHELL
+   ════════════════════════════════════════════════════════════ */
+const NAV=[
+  {label:'OVERVIEW'},
+  {id:'dashboard',label:'Dashboard',icon:I.dashboard},
+  {label:'TRANSACTIONS'},
+  {id:'transactions',label:'Transactions',icon:I.tx},
+  {id:'upload',label:'Upload CSV',icon:I.upload},
+  {id:'detect',label:'Fraud Detection',icon:I.detect},
+  {id:'risk',label:'Risk Analysis',icon:I.risk},
+  {label:'INVESTIGATION'},
+  {id:'alerts',label:'Fraud Alerts',icon:I.alert,badge:S.alerts.filter(a=>a.status==='open').length},
+  {id:'cases',label:'Investigations',icon:I.case,badge:S.cases.filter(c=>c.status!=='resolved').length},
+  {id:'reports',label:'Reports',icon:I.report},
+  {label:'SYSTEM'},
+  {id:'model',label:'Model Performance',icon:I.model},
+  {id:'users',label:'User Management',icon:I.users},
+  {id:'audit',label:'Audit Logs',icon:I.audit},
+  {id:'settings',label:'Settings',icon:I.settings},
+];
+const PAGES={
+  dashboard:['Dashboard','Overview & key metrics'],
+  transactions:['Transactions','Search, filter and review'],
+  upload:['Upload Transactions','CSV import and validation'],
+  detect:['Fraud Detection','Run live predictions'],
+  risk:['Risk Analysis','Low / medium / high breakdown'],
+  alerts:['Fraud Alerts','High-risk notifications'],
+  cases:['Investigation Cases','Assign, review and resolve'],
+  reports:['Reports','Analytics and exportable summaries'],
+  model:['Model Performance','Precision, recall, F1, PR-AUC'],
+  users:['User Management','Users and roles'],
+  audit:['Audit Logs','System activity history'],
+  settings:['Settings','Preferences and configuration'],
+};
+function go(route){
+  if(!S.currentUser && route!=='login'){route='login'}
+  if(route==='login' && S.currentUser){route='dashboard'}
+  location.hash=route;
+  render();
+}
+function render(){
+  const route=(location.hash||'#dashboard').slice(1);
+  const root=document.getElementById('app');
+  if(route==='login' || !S.currentUser){
+    root.innerHTML=pgLogin();
+    bindLogin();
+    return;
+  }
+  // resolve page key (strip params like tx/TXN123)
+  const key=route.split('/')[0];
+  const meta=PAGES[key]||['Page',''];
+  const openAlerts=S.alerts.filter(a=>a.status==='open').length;
+  const openCases=S.cases.filter(c=>c.status!=='resolved').length;
+  root.innerHTML=`
+    <div class="app">
+      <div class="scrim" id="scrim" onclick="closeSidebar()"></div>
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand"><div class="logo">PS</div><div class="b-txt">PS85 Sentinel<span>Fraud Detection</span></div></div>
+        <nav class="nav-group">
+          ${NAV.map(n=>{
+            if(n.label) return `<div class="nav-label">${n.label}</div>`;
+            const badge=n.id==='alerts'?openAlerts:n.id==='cases'?openCases:n.badge;
+            return `<div class="nav-item ${n.id===key?'active':''}" onclick="go('${n.id}');closeSidebar()">${n.icon}<span>${n.label}</span>${badge?`<span class="badge">${badge}</span>`:''}</div>`;
+          }).join('')}
+        </nav>
+        <div class="sidebar-foot"><strong>${S.currentUser.name}</strong>${S.currentUser.role} · ${MODEL.version}<br><a href="#" onclick="logout();return false" style="color:var(--accent-bright);font-size:12px">${I.logout}</a></div>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <button class="menu-btn" onclick="openSidebar()">${I.menu}</button>
+          <div class="page-title">${meta[0]}<small>${meta[1]}</small></div>
+          <div class="spacer"></div>
+          <div class="search-box">${I.search}<input placeholder="Search transactions…" onkeydown="if(event.key==='Enter'){location.hash='transactions'}"></div>
+          <div class="topbar-user" onclick="go('settings')"><div class="avatar">${initials(S.currentUser.name)}</div><div><div class="u-name">${S.currentUser.name}</div><div class="u-role">${S.currentUser.role}</div></div></div>
+        </header>
+        <main class="content"><div class="page active" id="pageContent"></div></main>
+      </div>
+    </div>`;
+  const pc=document.getElementById('pageContent');
+  let html='',binder=null;
+  switch(key){
+    case 'dashboard': html=pgDashboard(); break;
+    case 'transactions': html=pgTransactions(); binder=()=>renderTxTable(); break;
+    case 'upload': html=pgUpload(); break;
+    case 'detect': html=pgDetect(route.split('/')[1]); binder=()=>bindDetect(route.split('/')[1]); break;
+    case 'risk': html=pgRisk(); break;
+    case 'alerts': html=pgAlerts(); binder=bindAlerts; break;
+    case 'cases': html=pgCases(); binder=bindCases; break;
+    case 'reports': html=pgReports(); break;
+    case 'model': html=pgModel(); break;
+    case 'users': html=pgUsers(); break;
+    case 'audit': html=pgAudit(); binder=bindAudit; break;
+    case 'settings': html=pgSettings(); break;
+    default:
+      if(route.startsWith('tx/')) html=pgTxDetail(route.split('/')[1]);
+      else html=pgDashboard();
+  }
+  pc.innerHTML=html;
+  if(binder) try{binder()}catch(e){console.warn(e)}
+}
+function logout(){S.currentUser=null;save();go('login')}
+function openSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('scrim').classList.add('show')}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('scrim').classList.remove('show')}
+
+/* ─── Modal ─── */
+function showModal(title,bodyHtml,onConfirm){
+  const bg=document.createElement('div');
+  bg.className='modal-bg show';
+  bg.innerHTML=`<div class="modal"><div class="modal-h"><h3>${title}</h3><button onclick="this.closest('.modal-bg').remove()">${I.x}</button></div><div class="modal-b">${bodyHtml}</div><div class="modal-f"><button class="btn btn-ghost" onclick="this.closest('.modal-bg').remove()">Cancel</button><button class="btn btn-primary" id="modalOk">Confirm</button></div></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector('#modalOk').onclick=()=>{onConfirm&&onConfirm();bg.remove()};
+}
+window.addEventListener('hashchange',render);
+window.addEventListener('DOMContentLoaded',()=>{if(!S.currentUser) S.currentUser=null; render()});
+</script>
+</body>
+</html>
